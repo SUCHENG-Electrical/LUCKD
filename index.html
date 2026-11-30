@@ -1,0 +1,1591 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>農曆新年春宴抽獎工具 (16:9 專用版)</title>
+  <style>
+    :root {
+      --primary-red: #e60000;
+      --accent-gold: #f1c40f;
+      --dark-gold: #d4ac0d;
+      --bg-red: #a00000;
+      --card-bg: #b30000;
+      --text-light: #fef9e7;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'PingFang HK', 'PingFang TC', 'Microsoft JhengHei', sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #1a0000;
+      color: var(--text-light);
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    body.ultimate-mode #stage {
+      background: radial-gradient(circle, #e91e63 0%, #c2185b 52%, #6a0036 100%);
+      box-shadow: 0 0 50px rgba(255, 64, 129, 0.45);
+    }
+
+    /* 16:9 舞台自適應容器 */
+    .stage-outer {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      background: radial-gradient(circle at center, #2d0204 0%, #0d0001 90%);
+      position: relative;
+    }
+
+    #stage {
+      width: min(100vw, calc(100vh * 16 / 9));
+      height: min(100vh, calc(100vw * 9 / 16));
+      background: radial-gradient(circle, #e60000 0%, #b30000 52%, #660000 100%);
+      padding: 1.6% 2.6%;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      position: relative;
+      box-shadow: 0 0 40px rgba(230, 0, 0, 0.65);
+      overflow: hidden;
+      transition: background 0.45s ease, box-shadow 0.45s ease;
+    }
+
+    #fireworksCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 95;
+    }
+
+    /* 封面頁與過場頁 */
+    .cover-overlay {
+      position: absolute;
+      inset: 0;
+      z-index: 60;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      text-align: center;
+      padding: 32px;
+      cursor: pointer;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+
+    .cover-overlay.hidden {
+      opacity: 0;
+      pointer-events: none;
+      transform: scale(1.04);
+    }
+
+    .cover-overlay.part1-cover {
+      background: radial-gradient(circle, #e60000 0%, #b30000 52%, #660000 100%);
+    }
+
+    .cover-overlay.part2-cover {
+      background: radial-gradient(circle, #e91e63 0%, #c2185b 52%, #880e4f 100%);
+    }
+
+    .cover-title {
+      color: var(--accent-gold);
+      font-size: clamp(2.1rem, 4.4vw, 4.2rem);
+      font-weight: 800;
+      text-shadow: 3px 3px 6px rgba(0, 0, 0, 0.8), 0 0 22px rgba(241, 196, 15, 0.65);
+      margin-bottom: 14px;
+      line-height: 1.15;
+    }
+
+    .cover-subtitle {
+      font-size: clamp(1.3rem, 2.7vw, 2.5rem);
+      font-weight: 700;
+      color: #fff200;
+      text-shadow: 2px 2px 8px rgba(0, 0, 0, 0.8), 0 0 15px rgba(255, 242, 0, 0.75);
+      margin-bottom: 34px;
+    }
+
+    .cover-btn {
+      background: linear-gradient(135deg, #f1c40f 0%, #d4ac0d 100%);
+      color: #78281f;
+      border: none;
+      padding: 14px 42px;
+      font-size: clamp(1.1rem, 1.9vw, 1.75rem);
+      font-weight: 800;
+      border-radius: 50px;
+      cursor: pointer;
+      box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5);
+      transition: transform 0.2s ease;
+    }
+
+    .cover-btn:active {
+      transform: scale(0.96);
+    }
+
+    .cover-overlay.part2-cover .cover-btn {
+      background: linear-gradient(135deg, #ff4081 0%, #f50057 100%);
+      color: #ffffff;
+      border: 2px solid #ffd700;
+    }
+
+    /* 頂部標題與按鈕 */
+    header {
+      text-align: center;
+      position: relative;
+      width: 100%;
+      flex-shrink: 0;
+      padding-right: 170px;
+      padding-left: 170px;
+    }
+
+    h1 {
+      color: var(--accent-gold);
+      font-size: clamp(1.35rem, 2.3vw, 2.3rem);
+      font-weight: 800;
+      text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.65), 0 0 10px rgba(241, 196, 15, 0.5);
+      line-height: 1.15;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .subtitle {
+      font-size: clamp(1.1rem, 1.95vw, 1.9rem);
+      font-weight: 700;
+      color: #fff200;
+      text-shadow: 2px 2px 6px rgba(0, 0, 0, 0.8), 0 0 12px rgba(255, 242, 0, 0.6);
+      line-height: 1.2;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    body.ultimate-mode .subtitle {
+      color: #ffeb3b;
+    }
+
+    .header-btns {
+      position: absolute;
+      right: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      display: flex;
+      gap: 8px;
+      z-index: 10;
+    }
+
+    .settings-btn, .reset-quick-btn {
+      background: var(--accent-gold);
+      color: #78281f;
+      border: none;
+      padding: 7px 13px;
+      border-radius: 18px;
+      font-weight: 700;
+      font-size: clamp(0.78rem, 1.05vw, 0.98rem);
+      cursor: pointer;
+      box-shadow: 0 4px 6px rgba(0, 0, 0, 0.35);
+      transition: transform 0.15s ease, background 0.2s ease;
+    }
+
+    .settings-btn:active, .reset-quick-btn:active {
+      transform: scale(0.95);
+    }
+
+    .reset-quick-btn {
+      background: #ff1744;
+      color: #fff;
+    }
+
+    /* 頁籤列 */
+    .tab-container {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      flex-shrink: 0;
+      margin: 6px 0;
+    }
+
+    .tab-btn {
+      background: rgba(0, 0, 0, 0.32);
+      color: #f9e79f;
+      border: 2px solid var(--accent-gold);
+      padding: 6px 28px;
+      font-size: clamp(0.9rem, 1.25vw, 1.15rem);
+      font-weight: 700;
+      border-radius: 25px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .tab-btn.active {
+      background: var(--accent-gold);
+      color: #78281f;
+      box-shadow: 0 0 15px rgba(241, 196, 15, 0.65);
+    }
+
+    body.ultimate-mode #tab2Btn.active {
+      background: linear-gradient(135deg, #ff4081 0%, #f50057 100%);
+      color: #ffffff;
+      border-color: #ffd700;
+      box-shadow: 0 0 22px rgba(255, 64, 129, 0.8);
+    }
+
+    /* 主內容雙欄 */
+    .main-content {
+      display: grid;
+      grid-template-columns: 1.35fr 0.95fr;
+      gap: 18px;
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .draw-panel {
+      background: rgba(0, 0, 0, 0.28);
+      border: 2.5px solid var(--accent-gold);
+      border-radius: 18px;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    body.ultimate-mode .draw-panel {
+      background: rgba(40, 0, 20, 0.42);
+      border-color: #ff4081;
+      box-shadow: 0 0 28px rgba(255, 64, 129, 0.3);
+    }
+
+    .display-screen {
+      background: radial-gradient(circle, #ff1a1a 0%, #cc0000 52%, #800000 100%);
+      border: 4px solid var(--accent-gold);
+      border-radius: 18px;
+      width: 100%;
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      margin-bottom: 14px;
+      box-shadow: inset 0 0 30px rgba(0, 0, 0, 0.6), 0 0 22px rgba(255, 215, 0, 0.45);
+      padding: 14px 18px;
+      text-align: center;
+    }
+
+    body.ultimate-mode .display-screen {
+      background: radial-gradient(circle, #ec407a 0%, #ad1457 52%, #6a1b9a 100%);
+      border-color: #ff80ab;
+      box-shadow: inset 0 0 35px rgba(0, 0, 0, 0.8), 0 0 35px rgba(255, 64, 129, 0.55);
+    }
+
+    .gift-tag {
+      background: var(--accent-gold);
+      color: #78281f;
+      padding: 6px 22px;
+      border-radius: 18px;
+      font-weight: 800;
+      font-size: clamp(0.95rem, 1.55vw, 1.45rem);
+      margin-bottom: 10px;
+      box-shadow: 0 4px 10px rgba(0, 0, 0, 0.35);
+      max-width: 95%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    body.ultimate-mode .gift-tag {
+      background: linear-gradient(135deg, #ffd700 0%, #ff80ab 100%);
+      color: #4a148c;
+    }
+
+    .result-number {
+      font-size: clamp(2.1rem, 4.8vw, 4.6rem);
+      font-weight: 900;
+      color: #ffffff;
+      text-shadow: 0 0 22px #f1c40f, 3px 3px 6px rgba(0, 0, 0, 0.8);
+      letter-spacing: 3px;
+      line-height: 1.15;
+    }
+
+    body.ultimate-mode .result-number {
+      text-shadow: 0 0 28px #ff80ab, 0 0 45px #ff4081, 3px 3px 10px rgba(0, 0, 0, 0.9);
+    }
+
+    .action-btns {
+      display: flex;
+      justify-content: center;
+      width: 100%;
+      flex-shrink: 0;
+    }
+
+    .btn-draw {
+      background: linear-gradient(135deg, #f1c40f 0%, #d4ac0d 100%);
+      color: #78281f;
+      border: none;
+      padding: 11px 36px;
+      font-size: clamp(1.05rem, 1.55vw, 1.45rem);
+      font-weight: 800;
+      border-radius: 36px;
+      cursor: pointer;
+      box-shadow: 0 8px 15px rgba(0, 0, 0, 0.4);
+      transition: transform 0.15s ease;
+    }
+
+    .btn-draw:active {
+      transform: scale(0.97);
+    }
+
+    body.ultimate-mode .btn-draw {
+      background: linear-gradient(135deg, #ff4081 0%, #f50057 100%);
+      color: #ffffff;
+      border: 2px solid #ffd700;
+    }
+
+    .btn-draw:disabled {
+      background: #7f8c8d !important;
+      color: #bdc3c7 !important;
+      cursor: not-allowed;
+      transform: none !important;
+      box-shadow: none !important;
+      border: none !important;
+    }
+
+    /* 右側邊欄 */
+    .sidebar {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .table-matrix-card, .part2-results-card {
+      background: rgba(0, 0, 0, 0.28);
+      border: 2px solid var(--accent-gold);
+      border-radius: 18px;
+      padding: 10px 12px;
+      height: 100%;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .part2-results-card {
+      background: rgba(40, 0, 20, 0.42);
+      border-color: #ff4081;
+    }
+
+    .table-matrix-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      border-bottom: 1.5px solid var(--accent-gold);
+      padding-bottom: 6px;
+      margin-bottom: 8px;
+      flex-shrink: 0;
+      gap: 6px;
+    }
+
+    .part2-results-card .table-matrix-header {
+      border-bottom-color: #ff4081;
+    }
+
+    .table-matrix-title {
+      color: var(--accent-gold);
+      font-weight: 800;
+      font-size: clamp(0.88rem, 1.15vw, 1.08rem);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .part2-results-card .table-matrix-title {
+      color: #ff80ab;
+    }
+
+    .fullscreen-btn {
+      background: transparent;
+      border: 1px solid var(--accent-gold);
+      color: var(--accent-gold);
+      padding: 3px 9px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.78rem;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .fullscreen-btn:active {
+      background: var(--accent-gold);
+      color: #78281f;
+    }
+
+    .matrix-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      grid-template-rows: repeat(8, 1fr);
+      gap: 4px;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .matrix-cell {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(241, 196, 15, 0.4);
+      border-radius: 6px;
+      padding: 2px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      min-height: 0;
+    }
+
+    .matrix-cell.won {
+      background: rgba(241, 196, 15, 0.35);
+      border-color: var(--accent-gold);
+      box-shadow: inset 0 0 8px rgba(241, 196, 15, 0.6);
+    }
+
+    .matrix-cell .t-num {
+      font-size: clamp(0.68rem, 0.85vw, 0.85rem);
+      color: #f9e79f;
+      line-height: 1.05;
+    }
+
+    .matrix-cell .s-num {
+      font-weight: 800;
+      font-size: clamp(0.82rem, 1.1vw, 1.1rem);
+      color: #fff;
+      line-height: 1.15;
+    }
+
+    .part2-list {
+      display: grid;
+      grid-template-rows: repeat(10, 1fr);
+      gap: 4px;
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    .part2-item {
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 64, 129, 0.4);
+      border-radius: 6px;
+      padding: 2px 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+      min-height: 0;
+    }
+
+    .part2-item.won {
+      background: linear-gradient(135deg, rgba(255, 64, 129, 0.38) 0%, rgba(255, 193, 7, 0.35) 100%);
+      border-color: #ff80ab;
+    }
+
+    .p2-gift-name {
+      font-size: clamp(0.75rem, 0.95vw, 0.92rem);
+      color: #ff80ab;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .part2-item.won .p2-gift-name {
+      color: #ffffff;
+    }
+
+    .p2-winner-info {
+      font-size: clamp(0.78rem, 1vw, 0.98rem);
+      font-weight: 800;
+      color: #ffffff;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .part2-item.won .p2-winner-info {
+      color: #ffeb3b;
+    }
+
+    /* 全螢幕總覽 */
+    .matrix-fullscreen-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(90, 0, 0, 0.98);
+      z-index: 120;
+      display: flex;
+      flex-direction: column;
+      padding: 14px 24px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .matrix-fullscreen-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .fs-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      border-bottom: 2px solid var(--accent-gold);
+      padding-bottom: 6px;
+      flex-shrink: 0;
+    }
+
+    .fs-title {
+      color: var(--accent-gold);
+      font-size: clamp(1.1rem, 1.8vw, 1.65rem);
+      font-weight: 800;
+    }
+
+    .fs-close-btn {
+      background: var(--accent-gold);
+      color: #78281f;
+      border: none;
+      padding: 6px 18px;
+      font-size: 0.95rem;
+      font-weight: 800;
+      border-radius: 20px;
+      cursor: pointer;
+    }
+
+    .fs-grid-container {
+      flex: 1;
+      min-height: 0;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: repeat(8, 1fr);
+      grid-template-rows: repeat(4, 1fr);
+      gap: 8px;
+    }
+
+    .fs-cell {
+      background: rgba(0, 0, 0, 0.32);
+      border: 1.5px solid rgba(241, 196, 15, 0.6);
+      border-radius: 8px;
+      padding: 4px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      min-height: 0;
+    }
+
+    .fs-cell.won {
+      background: radial-gradient(circle, #f39c12 0%, #d4ac0d 100%);
+      border-color: #ffffff;
+    }
+
+    .fs-cell .fs-t {
+      font-size: clamp(0.78rem, 1.1vw, 1.05rem);
+      color: #ffe57f;
+      font-weight: 700;
+    }
+
+    .fs-cell.won .fs-t {
+      color: #4a148c;
+    }
+
+    .fs-cell .fs-s {
+      font-size: clamp(1.05rem, 1.7vw, 1.65rem);
+      font-weight: 900;
+      color: #ffffff;
+    }
+
+    .fs-cell.won .fs-s {
+      color: #78281f;
+    }
+
+    /* 設定 Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.78);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 140;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+      padding: 16px;
+    }
+
+    .modal-overlay.active {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .modal {
+      background: #78281f;
+      border: 3px solid var(--accent-gold);
+      border-radius: 15px;
+      width: 100%;
+      max-width: 660px;
+      max-height: 88vh;
+      overflow-y: auto;
+      padding: 20px 24px;
+      color: #fff;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.6);
+    }
+
+    .modal-title {
+      color: var(--accent-gold);
+      font-size: 1.35rem;
+      font-weight: 800;
+      margin-bottom: 14px;
+      border-bottom: 2px solid var(--accent-gold);
+      padding-bottom: 8px;
+    }
+
+    .form-group {
+      margin-bottom: 14px;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 5px;
+      color: #f9e79f;
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .form-group input {
+      width: 100%;
+      padding: 8px 11px;
+      border-radius: 6px;
+      border: 1px solid var(--accent-gold);
+      background: rgba(0, 0, 0, 0.35);
+      color: #fff;
+      font-size: 0.95rem;
+    }
+
+    .gifts-grid-container {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      max-height: 210px;
+      overflow-y: auto;
+      padding: 8px;
+      border: 1px solid rgba(241, 196, 15, 0.35);
+      border-radius: 6px;
+      background: rgba(0, 0, 0, 0.25);
+    }
+
+    .gift-input-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .gift-input-row span {
+      font-size: 0.82rem;
+      color: #f9e79f;
+      min-width: 60px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+      margin-top: 16px;
+      flex-wrap: wrap;
+    }
+
+    .btn-save {
+      background: var(--accent-gold);
+      color: #78281f;
+      border: none;
+      padding: 8px 20px;
+      border-radius: 6px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .btn-cancel {
+      background: #95a5a6;
+      color: #fff;
+      border: none;
+      padding: 8px 18px;
+      border-radius: 6px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .reset-btn-container {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px dashed rgba(241, 196, 15, 0.4);
+    }
+
+    .btn-danger {
+      background: #e74c3c;
+      color: #fff;
+      border: none;
+      padding: 8px 14px;
+      border-radius: 6px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+  <div class="stage-outer">
+    <div id="stage">
+      <canvas id="fireworksCanvas"></canvas>
+
+      <!-- 第一階段封面頁 -->
+      <div class="cover-overlay part1-cover" id="coverPage1" onclick="enterApp(1)">
+        <div class="cover-title" id="coverTitleText">蛇年新春團拜抽獎晚會</div>
+        <div class="cover-subtitle" id="coverSubtitleText">喜氣洋洋 ‧ 大吉大利</div>
+        <button class="cover-btn" id="coverBtnText" type="button">進入第一輪抽獎 ➔</button>
+      </div>
+
+      <!-- 第一與第二階段過場頁 -->
+      <div class="cover-overlay part2-cover hidden" id="coverPage2" onclick="enterApp(2)">
+        <div class="cover-title" id="transTitleText">🏆 終極大獎環節</div>
+        <div class="cover-subtitle" id="transSubtitleText">第二輪幸運大抽獎</div>
+        <button class="cover-btn" id="transBtnText" type="button">進入第二輪抽獎 ➔</button>
+      </div>
+
+      <header>
+        <h1 id="appTitle">蛇年新春團拜抽獎晚會</h1>
+        <div class="subtitle" id="appSubtitle">喜氣洋洋 ‧ 大吉大利</div>
+        <div class="header-btns">
+          <button class="reset-quick-btn" type="button" onclick="quickResetAll()">🔄 重新開始</button>
+          <button class="settings-btn" type="button" onclick="openSettings()">⚙️ 設定</button>
+        </div>
+      </header>
+
+      <div class="tab-container">
+        <button class="tab-btn active" id="tab1Btn" type="button" onclick="userSwitchTab(1)">第一輪抽獎</button>
+        <button class="tab-btn" id="tab2Btn" type="button" onclick="userSwitchTab(2)">第二輪終極大獎</button>
+      </div>
+
+      <div class="main-content">
+        <div class="draw-panel">
+          <div class="display-screen">
+            <div class="gift-tag" id="currentGiftTag">三區準備抽獎</div>
+            <div class="result-number" id="resultDisplay">00 席 -- 號</div>
+          </div>
+          <div class="action-btns">
+            <button class="btn-draw" id="drawBtn" type="button" onclick="drawNext()">隨機抽下一席獎項</button>
+          </div>
+        </div>
+
+        <div class="sidebar" id="rightSidebarContainer"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 32席全螢幕總覽 -->
+  <div class="matrix-fullscreen-overlay" id="matrixFullscreenOverlay">
+    <div class="fs-header">
+      <div class="fs-title">📊 32席得獎號碼分佈總覽（全螢幕）</div>
+      <button class="fs-close-btn" type="button" onclick="closeMatrixFullscreen()">✕ 關閉全螢幕</button>
+    </div>
+    <div class="fs-grid-container" id="fsMatrixGrid"></div>
+  </div>
+
+  <!-- 設定 Modal -->
+  <div class="modal-overlay" id="settingsModal">
+    <div class="modal">
+      <div class="modal-title">⚙️ 自訂名稱與獎品設定</div>
+
+      <div class="form-group">
+        <label for="inputAppTitle">主標題：</label>
+        <input type="text" id="inputAppTitle" />
+      </div>
+
+      <div class="form-group">
+        <label for="inputAppSubtitle">副標題（喜氣洋洋等）：</label>
+        <input type="text" id="inputAppSubtitle" />
+      </div>
+
+      <div class="form-group">
+        <label for="inputTab1Title">第一輪抽獎名稱（頁籤）：</label>
+        <input type="text" id="inputTab1Title" />
+      </div>
+
+      <div class="form-group">
+        <label for="inputTab2Title">第二輪抽獎名稱（頁籤）：</label>
+        <input type="text" id="inputTab2Title" />
+      </div>
+
+      <hr style="border-color: rgba(241,196,15,0.3); margin: 14px 0;" />
+
+      <div class="form-group" style="background: rgba(0,0,0,0.18); padding: 10px; border-radius: 8px; border: 1px solid rgba(241,196,15,0.25);">
+        <label style="color: #ffd700; margin-bottom: 8px;">🌟 封面頁 (Cover Page) 文字設定：</label>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <input type="text" id="inputCoverTitle" placeholder="封面大標題" />
+          <input type="text" id="inputCoverSubtitle" placeholder="封面副標題" />
+          <input type="text" id="inputCoverBtn" placeholder="封面按鈕文字" />
+        </div>
+      </div>
+
+      <div class="form-group" style="background: rgba(0,0,0,0.18); padding: 10px; border-radius: 8px; border: 1px solid rgba(255,64,129,0.35); margin-top: 10px;">
+        <label style="color: #ff80ab; margin-bottom: 8px;">🏆 過場頁 (Transition Page) 文字設定：</label>
+        <div style="display: flex; flex-direction: column; gap: 8px;">
+          <input type="text" id="inputTransTitle" placeholder="過場頁大標題" />
+          <input type="text" id="inputTransSubtitle" placeholder="過場頁副標題" />
+          <input type="text" id="inputTransBtn" placeholder="過場頁按鈕文字" />
+        </div>
+      </div>
+
+      <hr style="border-color: rgba(241,196,15,0.3); margin: 14px 0;" />
+
+      <div class="form-group">
+        <label>第一輪 32 份禮物名稱設定（每一席對應一個獎品）：</label>
+        <div class="gifts-grid-container" id="part1GiftsInputs"></div>
+      </div>
+
+      <div class="form-group" style="margin-top: 14px;">
+        <label>第二輪大獎名稱設定（共 10 份）：</label>
+        <div id="part2GiftsInputs" style="display: flex; flex-direction: column; gap: 8px;"></div>
+      </div>
+
+      <div class="reset-btn-container">
+        <button class="btn-danger" type="button" onclick="resetAllData()">⚠️ 清空資料並重置抽獎</button>
+      </div>
+
+      <div class="modal-actions">
+        <button class="btn-cancel" type="button" onclick="closeSettings()">取消</button>
+        <button class="btn-save" type="button" onclick="saveSettings()">儲存設定</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const AudioCtxClass = window.AudioContext || window.webkitAudioContext;
+    let audioCtx = null;
+
+    function getAudioCtx() {
+      if (!AudioCtxClass) return null;
+      if (!audioCtx) {
+        audioCtx = new AudioCtxClass();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function playDrumHit() {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(150, now);
+      osc.frequency.exponentialRampToValueAtTime(30, now + 0.04);
+      gain.gain.setValueAtTime(0.2, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + 0.045);
+
+      const bufferSize = Math.max(1, Math.floor(ctx.sampleRate * 0.02));
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const output = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        output[i] = Math.random() * 2 - 1;
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+      const noiseGain = ctx.createGain();
+      noiseGain.gain.setValueAtTime(0.12, now);
+      noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.02);
+      noise.connect(noiseGain);
+      noiseGain.connect(ctx.destination);
+      noise.start(now);
+    }
+
+    function playApplauseAndVictory() {
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const now = ctx.currentTime;
+
+      for (let i = 0; i < 45; i++) {
+        const timeOffset = Math.random() * 1.5;
+        const bufferSize = Math.max(1, Math.floor(ctx.sampleRate * 0.03));
+        const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+        const output = buffer.getChannelData(0);
+        for (let j = 0; j < bufferSize; j++) {
+          output[j] = (Math.random() * 2 - 1) * Math.exp(-j / (bufferSize * 0.2));
+        }
+        const clap = ctx.createBufferSource();
+        clap.buffer = buffer;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 1000 + Math.random() * 1500;
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.15 + Math.random() * 0.15, now + timeOffset);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + timeOffset + 0.03);
+
+        clap.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        clap.start(now + timeOffset);
+      }
+
+      const magicNotes = [1046.50, 1318.51, 1567.98, 2093.00, 2637.02, 3136.00, 4186.01];
+      magicNotes.forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.04);
+        gain.gain.setValueAtTime(0.001, now + idx * 0.04);
+        gain.gain.linearRampToValueAtTime(0.2, now + idx * 0.04 + 0.01);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.04 + 0.3);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(now + idx * 0.04);
+        osc.stop(now + idx * 0.04 + 0.32);
+      });
+    }
+
+    const defaultPart1Gifts = [];
+    for (let i = 1; i <= 32; i++) {
+      defaultPart1Gifts.push(`第 ${i} 份獎品`);
+    }
+
+    const defaultConfig = {
+      appTitle: "蛇年新春團拜抽獎晚會",
+      appSubtitle: "喜氣洋洋 ‧ 大吉大利",
+      tab1Title: "第一輪抽獎",
+      tab2Title: "第二輪終極大獎",
+      coverTitle: "蛇年新春團拜抽獎晚會",
+      coverSubtitle: "喜氣洋洋 ‧ 大吉大利",
+      coverBtn: "進入第一輪抽獎 ➔",
+      transTitle: "🏆 終極大獎環節",
+      transSubtitle: "第二輪幸運大抽獎",
+      transBtn: "進入第二輪抽獎 ➔",
+      part1Gifts: defaultPart1Gifts,
+      part2Gifts: [
+        "特等獎：現金 $10,000",
+        "頭獎：最新旗艦智慧型手機",
+        "二獎：雙人來回機票",
+        "三獎：高級家用電器",
+        "四獎：豪華酒店住宿券",
+        "五獎：禮券 $3,000",
+        "六獎：禮券 $2,000",
+        "七獎：禮券 $1,000",
+        "八獎：精選名酒禮盒",
+        "九獎：健康按摩儀"
+      ]
+    };
+
+    function safeClone(obj) {
+      return JSON.parse(JSON.stringify(obj));
+    }
+
+    function safeLoadJson(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : safeClone(fallback);
+      } catch (e) {
+        return safeClone(fallback);
+      }
+    }
+
+    function safeSaveJson(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch (e) {}
+    }
+
+    let config = safeLoadJson('cny_draw_config', defaultConfig);
+    config = Object.assign(safeClone(defaultConfig), config || {});
+    if (!Array.isArray(config.part1Gifts) || config.part1Gifts.length < 32) {
+      config.part1Gifts = safeClone(defaultPart1Gifts);
+    }
+    if (!Array.isArray(config.part2Gifts) || config.part2Gifts.length < 10) {
+      config.part2Gifts = safeClone(defaultConfig.part2Gifts);
+    }
+
+    let currentTab = 1;
+    let part1Winners = safeLoadJson('cny_part1_winners', []);
+    let part2Winners = safeLoadJson('cny_part2_winners', []);
+    if (!Array.isArray(part1Winners)) part1Winners = [];
+    if (!Array.isArray(part2Winners)) part2Winners = [];
+    let isDrawing = false;
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initFireworks();
+      applyConfig();
+      renderRightSidebar();
+      updateDisplayScreen();
+    });
+
+    function saveConfig() {
+      safeSaveJson('cny_draw_config', config);
+    }
+
+    function applyConfig() {
+      document.getElementById('appTitle').innerText = config.appTitle;
+      document.getElementById('appSubtitle').innerText = config.appSubtitle || "喜氣洋洋 ‧ 大吉大利";
+      document.getElementById('tab1Btn').innerText = config.tab1Title;
+      document.getElementById('tab2Btn').innerText = config.tab2Title;
+
+      document.getElementById('coverTitleText').innerText = config.coverTitle;
+      document.getElementById('coverSubtitleText').innerText = config.coverSubtitle;
+      document.getElementById('coverBtnText').innerText = config.coverBtn;
+
+      document.getElementById('transTitleText').innerText = config.transTitle;
+      document.getElementById('transSubtitleText').innerText = config.transSubtitle;
+      document.getElementById('transBtnText').innerText = config.transBtn;
+    }
+
+    function enterApp(targetTab) {
+      getAudioCtx();
+      if (targetTab === 1) {
+        document.getElementById('coverPage1').classList.add('hidden');
+        switchTab(1);
+      } else if (targetTab === 2) {
+        document.getElementById('coverPage2').classList.add('hidden');
+        switchTab(2);
+      }
+    }
+
+    function userSwitchTab(tab) {
+      if (isDrawing) return;
+      getAudioCtx();
+      if (tab === 2) {
+        document.getElementById('coverPage2').classList.remove('hidden');
+      } else {
+        switchTab(1);
+      }
+    }
+
+    function switchTab(tab) {
+      currentTab = tab;
+      document.getElementById('tab1Btn').classList.toggle('active', tab === 1);
+      document.getElementById('tab2Btn').classList.toggle('active', tab === 2);
+
+      if (tab === 2) {
+        document.body.classList.add('ultimate-mode');
+      } else {
+        document.body.classList.remove('ultimate-mode');
+      }
+
+      applyConfig();
+      renderRightSidebar();
+      updateDisplayScreen();
+      resizeCanvas();
+    }
+
+    function updateDisplayScreen() {
+      const tag = document.getElementById('currentGiftTag');
+      const result = document.getElementById('resultDisplay');
+      const drawBtn = document.getElementById('drawBtn');
+
+      if (currentTab === 1) {
+        const drawnCount = part1Winners.length;
+        if (drawnCount < 32) {
+          tag.innerText = "三區準備抽獎";
+          result.innerText = "00 席 -- 號";
+          drawBtn.disabled = isDrawing;
+        } else {
+          tag.innerText = "第一輪抽獎完畢";
+          result.innerText = "全席開獎完成！";
+          drawBtn.disabled = true;
+        }
+      } else {
+        const drawnCount = part2Winners.length;
+        if (drawnCount < 10) {
+          const giftName = config.part2Gifts[drawnCount] || `大獎 #${drawnCount + 1}`;
+          tag.innerText = `👑 準備抽取：${giftName}`;
+          result.innerText = "00 席 -- 號";
+          drawBtn.disabled = isDrawing;
+        } else {
+          tag.innerText = "👑 終極大獎全部抽出！";
+          result.innerText = "大獎全數頒發！";
+          drawBtn.disabled = true;
+        }
+      }
+    }
+
+    function renderRightSidebar() {
+      const container = document.getElementById('rightSidebarContainer');
+      container.innerHTML = '';
+
+      if (currentTab === 1) {
+        container.innerHTML = `
+          <div class="table-matrix-card" id="tableMatrixSection">
+            <div class="table-matrix-header">
+              <div class="table-matrix-title">📊 32席得獎號碼分佈總覽</div>
+              <button class="fullscreen-btn" type="button" onclick="openMatrixFullscreen()">⛶ 放大全螢幕</button>
+            </div>
+            <div class="matrix-grid" id="matrixGrid"></div>
+          </div>
+        `;
+        renderTableMatrix();
+      } else {
+        let itemsHtml = '';
+        for (let i = 0; i < 10; i++) {
+          const giftName = config.part2Gifts[i] || `大獎 #${i + 1}`;
+          const winner = part2Winners[i];
+          let winnerText = "未開獎";
+          let itemClass = "part2-item";
+
+          if (winner) {
+            const tStr = winner.table < 10 ? '0' + winner.table : winner.table;
+            const sStr = winner.seat < 10 ? '0' + winner.seat : winner.seat;
+            winnerText = `第 ${tStr} 席 ${sStr} 號`;
+            itemClass += " won";
+          }
+
+          itemsHtml += `
+            <div class="${itemClass}">
+              <div class="p2-gift-name">${escapeHtml(giftName)}</div>
+              <div class="p2-winner-info">${escapeHtml(winnerText)}</div>
+            </div>
+          `;
+        }
+
+        container.innerHTML = `
+          <div class="part2-results-card">
+            <div class="table-matrix-header">
+              <div class="table-matrix-title">🏆 終極大獎獎項與中獎名單</div>
+              <span style="font-size:0.82rem; color:#ff80ab; font-weight:800;">(${part2Winners.length}/10)</span>
+            </div>
+            <div class="part2-list">${itemsHtml}</div>
+          </div>
+        `;
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function drawNext() {
+      if (isDrawing) return;
+      getAudioCtx();
+
+      if (currentTab === 1) {
+        if (part1Winners.length >= 32) {
+          alert("第一輪 32 席獎項已全部抽出！");
+          return;
+        }
+        drawPart1Single();
+      } else {
+        if (part2Winners.length >= 10) {
+          alert("第二輪 10 份大獎已全部抽出！");
+          return;
+        }
+        drawPart2Single();
+      }
+    }
+
+    function drawPart1Single() {
+      isDrawing = true;
+      document.getElementById('drawBtn').disabled = true;
+
+      const wonTables = part1Winners.map(w => w.table);
+      const remainingTables = [];
+      for (let t = 1; t <= 32; t++) {
+        if (!wonTables.includes(t)) {
+          remainingTables.push(t);
+        }
+      }
+      const targetTable = remainingTables[Math.floor(Math.random() * remainingTables.length)];
+
+      const seatCounts = {};
+      for (let s = 1; s <= 12; s++) seatCounts[s] = 0;
+      part1Winners.forEach(w => {
+        if (seatCounts[w.seat] !== undefined) {
+          seatCounts[w.seat]++;
+        }
+      });
+
+      let minCount = Infinity;
+      for (let s = 1; s <= 12; s++) {
+        if (seatCounts[s] < minCount) {
+          minCount = seatCounts[s];
+        }
+      }
+      const candidateSeats = [];
+      for (let s = 1; s <= 12; s++) {
+        if (seatCounts[s] === minCount) {
+          candidateSeats.push(s);
+        }
+      }
+      const targetSeat = candidateSeats[Math.floor(Math.random() * candidateSeats.length)];
+
+      const giftIndex = part1Winners.length;
+      const assignedGift = config.part1Gifts[giftIndex] || `第 ${giftIndex + 1} 份獎品`;
+
+      runRollAnimation(targetTable, targetSeat, assignedGift, () => {
+        const winner = {
+          table: targetTable,
+          seat: targetSeat,
+          gift: assignedGift
+        };
+        part1Winners.push(winner);
+        safeSaveJson('cny_part1_winners', part1Winners);
+
+        triggerVictoryEffect();
+        renderRightSidebar();
+
+        isDrawing = false;
+        document.getElementById('drawBtn').disabled = part1Winners.length >= 32;
+      });
+    }
+
+    function drawPart2Single() {
+      isDrawing = true;
+      document.getElementById('drawBtn').disabled = true;
+
+      const part1Set = new Set(part1Winners.map(w => `${w.table}-${w.seat}`));
+      const part2UsedTables = new Set(part2Winners.map(w => w.table));
+
+      const candidates = [];
+      for (let t = 1; t <= 32; t++) {
+        if (part2UsedTables.has(t)) continue;
+        for (let s = 1; s <= 12; s++) {
+          if (!part1Set.has(`${t}-${s}`)) {
+            candidates.push({ table: t, seat: s });
+          }
+        }
+      }
+
+      if (candidates.length === 0) {
+        alert("已無符合資格的人選！");
+        isDrawing = false;
+        document.getElementById('drawBtn').disabled = false;
+        return;
+      }
+
+      const chosen = candidates[Math.floor(Math.random() * candidates.length)];
+      const giftName = config.part2Gifts[part2Winners.length] || `大獎 #${part2Winners.length + 1}`;
+
+      runRollAnimation(chosen.table, chosen.seat, giftName, () => {
+        const winner = {
+          table: chosen.table,
+          seat: chosen.seat,
+          gift: giftName
+        };
+        part2Winners.push(winner);
+        safeSaveJson('cny_part2_winners', part2Winners);
+
+        triggerVictoryEffect();
+        renderRightSidebar();
+
+        isDrawing = false;
+        document.getElementById('drawBtn').disabled = part2Winners.length >= 10;
+      });
+    }
+
+    function runRollAnimation(finalTable, finalSeat, currentGift, onComplete) {
+      const display = document.getElementById('resultDisplay');
+      const tag = document.getElementById('currentGiftTag');
+
+      tag.innerText = `獲得 (${currentGift}) 的三區幸運兒是`;
+
+      const duration = 1600;
+      const intervalTime = 35;
+      let elapsed = 0;
+
+      const timer = setInterval(() => {
+        elapsed += intervalTime;
+        const tempTable = Math.floor(Math.random() * 32) + 1;
+        const tempSeat = Math.floor(Math.random() * 12) + 1;
+
+        const tableStr = tempTable < 10 ? '0' + tempTable : tempTable;
+        const seatStr = tempSeat < 10 ? '0' + tempSeat : tempSeat;
+
+        display.innerText = `${tableStr} 席 ${seatStr} 號`;
+        playDrumHit();
+
+        if (elapsed >= duration) {
+          clearInterval(timer);
+          const finalTableStr = finalTable < 10 ? '0' + finalTable : finalTable;
+          const finalSeatStr = finalSeat < 10 ? '0' + finalSeat : finalSeat;
+          display.innerText = `${finalTableStr} 席 ${finalSeatStr} 號`;
+          playApplauseAndVictory();
+          onComplete();
+        }
+      }, intervalTime);
+    }
+
+    function renderTableMatrix() {
+      const gridEl = document.getElementById('matrixGrid');
+      const fsGridEl = document.getElementById('fsMatrixGrid');
+      if (!gridEl || !fsGridEl) return;
+
+      gridEl.innerHTML = '';
+      fsGridEl.innerHTML = '';
+
+      const tableWinnerMap = {};
+      part1Winners.forEach(w => {
+        tableWinnerMap[w.table] = w.seat;
+      });
+
+      for (let t = 1; t <= 32; t++) {
+        const tStr = t < 10 ? '0' + t : t;
+        const wonSeat = tableWinnerMap[t];
+
+        const cell = document.createElement('div');
+        if (wonSeat !== undefined) {
+          const sStr = wonSeat < 10 ? '0' + wonSeat : wonSeat;
+          cell.className = 'matrix-cell won';
+          cell.innerHTML = `
+            <div class="t-num">第${tStr}席</div>
+            <div class="s-num">${sStr} 號</div>
+          `;
+        } else {
+          cell.className = 'matrix-cell';
+          cell.innerHTML = `
+            <div class="s-num" style="color: #f9e79f; font-size: 0.92rem; margin: auto;">第${tStr}席</div>
+          `;
+        }
+        gridEl.appendChild(cell);
+
+        const fsCell = document.createElement('div');
+        if (wonSeat !== undefined) {
+          const sStr = wonSeat < 10 ? '0' + wonSeat : wonSeat;
+          fsCell.className = 'fs-cell won';
+          fsCell.innerHTML = `
+            <div class="fs-t">第 ${tStr} 席</div>
+            <div class="fs-s">${sStr} 號</div>
+          `;
+        } else {
+          fsCell.className = 'fs-cell';
+          fsCell.innerHTML = `
+            <div class="fs-t" style="color: #ffe57f; margin: auto;">第 ${tStr} 席</div>
+          `;
+        }
+        fsGridEl.appendChild(fsCell);
+      }
+    }
+
+    function openMatrixFullscreen() {
+      document.getElementById('matrixFullscreenOverlay').classList.add('active');
+    }
+
+    function closeMatrixFullscreen() {
+      document.getElementById('matrixFullscreenOverlay').classList.remove('active');
+    }
+
+    let canvas, ctx, particles = [];
+    function initFireworks() {
+      canvas = document.getElementById('fireworksCanvas');
+      ctx = canvas.getContext('2d');
+      resizeCanvas();
+      window.addEventListener('resize', resizeCanvas);
+      requestAnimationFrame(updateFireworks);
+    }
+
+    function resizeCanvas() {
+      const stageEl = document.getElementById('stage');
+      if (!stageEl || !canvas) return;
+      const rect = stageEl.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.floor(rect.width));
+      canvas.height = Math.max(1, Math.floor(rect.height));
+    }
+
+    function triggerVictoryEffect() {
+      for (let i = 0; i < 5; i++) {
+        setTimeout(() => {
+          createFirework(
+            Math.random() * canvas.width,
+            Math.random() * (canvas.height * 0.6)
+          );
+        }, i * 200);
+      }
+    }
+
+    function createFirework(x, y) {
+      const colors = ['#f1c40f', '#e74c3c', '#2ecc71', '#3498db', '#e67e22', '#ffffff'];
+      for (let i = 0; i < 60; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = Math.random() * 6 + 2;
+        particles.push({
+          x: x,
+          y: y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          color: colors[Math.floor(Math.random() * colors.length)],
+          alpha: 1,
+          decay: Math.random() * 0.02 + 0.015
+        });
+      }
+    }
+
+    function updateFireworks() {
+      if (ctx && canvas) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.05;
+          p.alpha -= p.decay;
+
+          if (p.alpha <= 0) {
+            particles.splice(i, 1);
+          } else {
+            ctx.globalAlpha = p.alpha;
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, 3, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+      }
+      requestAnimationFrame(updateFireworks);
+    }
+
+    function quickResetAll() {
+      if (confirm("⚠️ 確定要一鍵重新開始嗎？這將會清除所有得獎紀錄，並返回封面頁！")) {
+        part1Winners = [];
+        part2Winners = [];
+        try {
+          localStorage.removeItem('cny_part1_winners');
+          localStorage.removeItem('cny_part2_winners');
+        } catch (e) {}
+        renderRightSidebar();
+        updateDisplayScreen();
+        document.getElementById('coverPage1').classList.remove('hidden');
+        document.getElementById('coverPage2').classList.add('hidden');
+      }
+    }
+
+    function openSettings() {
+      document.getElementById('inputAppTitle').value = config.appTitle;
+      document.getElementById('inputAppSubtitle').value = config.appSubtitle || "喜氣洋洋 ‧ 大吉大利";
+      document.getElementById('inputTab1Title').value = config.tab1Title;
+      document.getElementById('inputTab2Title').value = config.tab2Title;
+
+      document.getElementById('inputCoverTitle').value = config.coverTitle || defaultConfig.coverTitle;
+      document.getElementById('inputCoverSubtitle').value = config.coverSubtitle || defaultConfig.coverSubtitle;
+      document.getElementById('inputCoverBtn').value = config.coverBtn || defaultConfig.coverBtn;
+
+      document.getElementById('inputTransTitle').value = config.transTitle || defaultConfig.transTitle;
+      document.getElementById('inputTransSubtitle').value = config.transSubtitle || defaultConfig.transSubtitle;
+      document.getElementById('inputTransBtn').value = config.transBtn || defaultConfig.transBtn;
+
+      const p1Container = document.getElementById('part1GiftsInputs');
+      p1Container.innerHTML = '';
+      for (let i = 0; i < 32; i++) {
+        const val = config.part1Gifts[i] || `第 ${i + 1} 份獎品`;
+        const row = document.createElement('div');
+        row.className = 'gift-input-row';
+        const span = document.createElement('span');
+        span.textContent = `第 ${i + 1} 份:`;
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.value = val;
+        input.dataset.index = i;
+        input.placeholder = '獎品名稱';
+        row.appendChild(span);
+        row.appendChild(input);
+        p1Container.appendChild(row);
+      }
+
+      const p2Container = document.getElementById('part2GiftsInputs');
+      p2Container.innerHTML = '';
+      for (let i = 0; i < 10; i++) {
+        const val = config.part2Gifts[i] || '';
+        const input = document.createElement('input');
+        input.type = 'text';
+        input.placeholder = `大獎 #${i + 1} 名稱`;
+        input.value = val;
+        input.dataset.index = i;
+        p2Container.appendChild(input);
+      }
+
+      document.getElementById('settingsModal').classList.add('active');
+    }
+
+    function closeSettings() {
+      document.getElementById('settingsModal').classList.remove('active');
+    }
+
+    function saveSettings() {
+      config.appTitle = document.getElementById('inputAppTitle').value || defaultConfig.appTitle;
+      config.appSubtitle = document.getElementById('inputAppSubtitle').value || defaultConfig.appSubtitle;
+      config.tab1Title = document.getElementById('inputTab1Title').value || defaultConfig.tab1Title;
+      config.tab2Title = document.getElementById('inputTab2Title').value || defaultConfig.tab2Title;
+
+      config.coverTitle = document.getElementById('inputCoverTitle').value || defaultConfig.coverTitle;
+      config.coverSubtitle = document.getElementById('inputCoverSubtitle').value || defaultConfig.coverSubtitle;
+      config.coverBtn = document.getElementById('inputCoverBtn').value || defaultConfig.coverBtn;
+
+      config.transTitle = document.getElementById('inputTransTitle').value || defaultConfig.transTitle;
+      config.transSubtitle = document.getElementById('inputTransSubtitle').value || defaultConfig.transSubtitle;
+      config.transBtn = document.getElementById('inputTransBtn').value || defaultConfig.transBtn;
+
+      const p1Inputs = document.querySelectorAll('#part1GiftsInputs input');
+      p1Inputs.forEach((input, idx) => {
+        config.part1Gifts[idx] = input.value || `第 ${idx + 1} 份獎品`;
+      });
+
+      const p2Inputs = document.querySelectorAll('#part2GiftsInputs input');
+      p2Inputs.forEach((input, idx) => {
+        config.part2Gifts[idx] = input.value || `大獎 #${idx + 1}`;
+      });
+
+      saveConfig();
+      applyConfig();
+      renderRightSidebar();
+      updateDisplayScreen();
+      closeSettings();
+    }
+
+    function resetAllData() {
+      if (confirm("確定要重置所有抽獎紀錄嗎？這將會清除第一輪及第二輪的所有得獎名單！")) {
+        part1Winners = [];
+        part2Winners = [];
+        try {
+          localStorage.removeItem('cny_part1_winners');
+          localStorage.removeItem('cny_part2_winners');
+        } catch (e) {}
+        renderRightSidebar();
+        updateDisplayScreen();
+        closeSettings();
+        alert("抽獎紀錄已完全重置！");
+      }
+    }
+  </script>
+</body>
+</html>
